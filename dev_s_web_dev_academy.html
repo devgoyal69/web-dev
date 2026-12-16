@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dev's Web Dev Academy — Interactive Classroom Portal</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Highlight.js for Syntax Highlighting -->
+  <link id="hljs-theme-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <link id="hljs-theme-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" disabled />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <!-- JSZip for One-Click Lecture ZIP Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* Custom Scrollbars for IDE feel */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    /* Line numbers + Code layout */
+    .code-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .code-line-num {
+      user-select: none;
+      text-align: right;
+      padding: 0 14px 0 12px;
+      color: #64748b;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      vertical-align: top;
+      width: 1%;
+      white-space: nowrap;
+      border-right: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .code-line-content {
+      padding: 0 16px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      white-space: pre;
+      vertical-align: top;
+    }
+    .hljs {
+      background: transparent !important;
+      padding: 0 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-5 flex items-center justify-between gap-3 z-30">
+    <!-- Left: Mobile Menu Toggle + Academy Branding -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="mobile-sidebar-btn" onclick="toggleMobileSidebar()" aria-label="Toggle Curriculum Sidebar" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <div onclick="showWelcomeScreen()" class="flex items-center gap-2.5 cursor-pointer group min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+            Dev's Web Dev Academy
+          </h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block leading-none">
+            Full-Stack Web Engineering Curriculum
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Active Lecture Breadcrumb -->
+    <div id="header-breadcrumb" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 text-xs font-medium text-slate-600 dark:text-slate-300 max-w-md truncate">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+      <span id="active-lecture-badge" class="truncate">Select a Lecture from the Syllabus</span>
+    </div>
+
+    <!-- Right: Action Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Previous / Next Lecture Quick Navigation -->
+      <div class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 border border-slate-200 dark:border-slate-700">
+        <button id="prev-lecture-btn" onclick="navigateLecture(-1)" disabled title="Previous Lecture (Alt + Left)" class="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <button id="next-lecture-btn" onclick="navigateLecture(1)" disabled title="Next Lecture (Alt + Right)" class="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- API Token / Cache Settings Button -->
+      <button onclick="openSettingsModal()" title="Classroom API & Cache Settings" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+        <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        </svg>
+        <span class="hidden sm:inline">API Key</span>
+      </button>
+
+      <!-- Dark / Light Mode Toggle -->
+      <button id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Area -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Mobile Backdrop Overlay -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Left Sidebar: Lecture Index -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 sm:w-80 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+      <!-- Sidebar Search & Stats -->
+      <div class="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Course Modules
+          </span>
+          <span id="lecture-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            Loading...
+          </span>
+        </div>
+
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="lecture-search"
+            type="text"
+            placeholder="Search lecture number (e.g. 14, 55)..."
+            oninput="filterLectures(this.value)"
+            class="w-full pl-9 pr-8 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 dark:text-slate-100 placeholder-slate-400"
+          />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Lecture List -->
+      <div id="lecture-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+        <!-- Skeleton Placeholders while fetching -->
+        <div class="animate-pulse space-y-2 p-2">
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+        <span>Dev's Web Dev Academy</span>
+        <button onclick="refreshCatalog()" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
+          Sync Index
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Content Area: Welcome Screen OR Code + Live Output Workspace -->
+    <main class="flex-1 flex flex-col min-w-0 bg-slate-50 dark:bg-slate-950 overflow-hidden">
+
+      <!-- WELCOME VIEW (Shown on startup) -->
+      <div id="welcome-view" class="flex-1 overflow-y-auto p-5 sm:p-10 flex items-center justify-center">
+        <div class="max-w-3xl w-full space-y-8">
+          <div class="text-center space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
+              <span>Interactive Teaching Environment</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-violet-500">Dev's Web Dev Academy</span>
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+              Select any lecture module from the left curriculum panel to inspect structured source code, copy snippets for class demonstrations, and run live HTML/CSS/JS output side-by-side.
+            </p>
+          </div>
+
+          <!-- Feature Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+              <div class="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-sm">01</div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Numbered Syllabus</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Every lecture folder is automatically indexed in strict numerical sequence from Lecture 01 onwards for effortless classroom progression.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">02</div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Live Split Preview</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                HTML, CSS, and JavaScript files are automatically bundled into a sandboxed live browser preview so students see instant visual results.
+              </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2">
+              <div class="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold text-sm">03</div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">One-Click Export</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Copy syntax-highlighted code blocks, download individual files, or export an entire lecture folder as a ready-to-use ZIP archive.
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Start Action & Keyboard Shortcuts -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="space-y-1 text-center sm:text-left">
+              <h4 class="text-sm font-bold text-slate-900 dark:text-white">Ready to start teaching?</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Tip: Use <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Alt + ←</kbd> and <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Alt + →</kbd> to switch between lectures quickly.
+              </p>
+            </div>
+            <button id="start-first-lecture-btn" onclick="selectFirstLecture()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md shadow-indigo-500/20 transition shrink-0">
+              Start Lecture 01 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKSPACE VIEW (Shown when a lecture is selected) -->
+      <div id="workspace-view" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+
+        <!-- Lecture Toolbar: File Tabs + Layout Switcher + Actions -->
+        <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <!-- File Tabs -->
+          <div id="file-tabs" class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 sm:pb-0">
+            <!-- Tabs dynamically injected here -->
+          </div>
+
+          <!-- Right Action Buttons -->
+          <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+            <!-- View Mode Switcher: Code Only / Split / Preview Only -->
+            <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+              <button id="mode-code" onclick="setViewMode('code')" class="px-2.5 py-1 rounded-md font-medium transition">
+                Code
+              </button>
+              <button id="mode-split" onclick="setViewMode('split')" class="px-2.5 py-1 rounded-md font-medium transition">
+                Split
+              </button>
+              <button id="mode-preview" onclick="setViewMode('preview')" class="px-2.5 py-1 rounded-md font-medium transition">
+                Output
+              </button>
+            </div>
+
+            <!-- Copy Active File Code -->
+            <button onclick="copyActiveCode()" title="Copy Code to Clipboard" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+              <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span class="hidden sm:inline">Copy</span>
+            </button>
+
+            <!-- Download Current File -->
+            <button onclick="downloadActiveFile()" title="Download Current File" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </button>
+
+            <!-- Download Entire Lecture ZIP -->
+            <button onclick="downloadLectureZip()" title="Download Complete Lecture as ZIP" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="hidden md:inline">Lecture ZIP</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Workspace Container -->
+        <div id="split-container" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+          <!-- Left/Top Pane: Code Viewer -->
+          <div id="code-pane" class="flex-1 flex flex-col min-w-0 min-h-0 bg-white dark:bg-[#0d1117] border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 overflow-hidden">
+            <!-- Sub-header showing active filepath & language -->
+            <div class="px-4 py-1.5 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+              <span id="active-file-path" class="font-mono truncate">index.html</span>
+              <span id="active-file-lang" class="uppercase font-semibold tracking-wider text-indigo-500">HTML</span>
+            </div>
+
+            <!-- Code Scroll Container -->
+            <div id="code-scroll-area" class="flex-1 overflow-auto font-mono py-3">
+              <div id="code-loader" class="hidden p-8 text-center text-xs text-slate-400">
+                Loading lecture files...
+              </div>
+              <table class="code-table">
+                <tbody id="code-lines-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right/Bottom Pane: Live Output Preview -->
+          <div id="preview-pane" class="flex-1 flex flex-col min-w-0 min-h-0 bg-white dark:bg-slate-900 overflow-hidden">
+            <!-- Browser Bar Header -->
+            <div class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="ml-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  Live Classroom Preview
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="renderLivePreview()" title="Reload Output" class="px-2 py-0.5 rounded text-[11px] font-medium bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 transition">
+                  Refresh
+                </button>
+                <button onclick="openFullscreenPreview()" title="Open Fullscreen Classroom Projection" class="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                  Fullscreen
+                </button>
+              </div>
+            </div>
+
+            <!-- Sandboxed Iframe -->
+            <div class="flex-1 relative bg-white">
+              <iframe
+                id="live-preview-frame"
+                title="Live Code Output"
+                sandbox="allow-scripts allow-modals allow-forms allow-popups"
+                class="w-full h-full border-0 bg-white"
+              ></iframe>
+
+              <!-- Fallback Notice for Non-HTML / Backend Lectures -->
+              <div id="non-html-notice" class="hidden absolute inset-0 bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mb-3">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Server / Script Module</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
+                  This lecture contains Node.js, Express, or standalone script files without an HTML entry page. Inspect the source code in the editor pane or download the Lecture ZIP to run locally.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-xl border border-slate-700 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Action completed</span>
+    </div>
+  </div>
+
+  <!-- API Token & Classroom Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Classroom API & Cache Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+        All fetched lectures are automatically cached in your browser so you never hit rate limits during class. If your school network shares an IP address and hits the hourly public API limit, paste a free Personal Access Token below (stored strictly in your browser).
+      </p>
+
+      <div class="space-y-1.5">
+        <label for="github-token-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Optional Access Token
+        </label>
+        <input
+          id="github-token-input"
+          type="password"
+          placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+          class="w-full px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+        />
+      </div>
+
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <button onclick="clearLocalCache()" class="px-3 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
+          Clear Cached Lectures
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
+            Cancel
+          </button>
+          <button onclick="saveApiToken()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+            Save Settings
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Preview Modal -->
+  <div id="fullscreen-modal" class="fixed inset-0 z-50 hidden flex-col bg-white dark:bg-slate-950">
+    <div class="h-12 px-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-2 text-xs font-semibold">
+        <span class="px-2 py-0.5 rounded bg-indigo-600">Dev's Web Dev Academy</span>
+        <span id="fullscreen-title" class="text-slate-300">Live Projection</span>
+      </div>
+      <button onclick="closeFullscreenPreview()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
+        Exit Fullscreen (Esc)
+      </button>
+    </div>
+    <iframe id="fullscreen-frame" sandbox="allow-scripts allow-modals allow-forms allow-popups" class="flex-1 w-full h-full border-0 bg-white"></iframe>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & STATE
+    // =========================================================================
+    const REPO_OWNER = 'CodeWithHarry';
+    const REPO_NAME = 'Sigma-Web-Dev-Course';
+    const API_BASE = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents`;
+    const CACHE_PREFIX = 'dev_academy_cache_v1_';
+
+    let allLectures = [];        // Sorted array of lecture objects { number, rawName, displayTitle, path }
+    let filteredLectures = [];   // Search-filtered lectures
+    let currentLectureIndex = -1;
+    let currentLectureFiles = []; // Array of { name, path, content, ext, isBinary, downloadUrl }
+    let activeFileIndex = 0;
+    let viewMode = 'split';      // 'code' | 'split' | 'preview'
+
+    // =========================================================================
+    // THIRD-PARTY BRANDING SANITIZER
+    // Strips/replaces references so students see pure Dev's Web Dev Academy content
+    // =========================================================================
+    function cleanContent(text) {
+      if (typeof text !== 'string') return text;
+
+      return text
+        // Replace full course / channel titles
+        .replace(/Sigma\s*Web\s*Development\s*Course/gi, "Dev's Web Dev Academy Course")
+        .replace(/Sigma\s*Web\s*Dev\s*Course/gi, "Dev's Web Dev Academy")
+        .replace(/Sigma\s*Web\s*Dev/gi, "Dev's Web Dev Academy")
+        // Replace URLs & handles
+        .replace(/https?:\/\/(www\.)?codewithharry\.com[^\s"'<>]*/gi, 'https://devswebdevacademy.edu')
+        .replace(/https?:\/\/(www\.)?youtube\.com\/@?CodeWithHarry[^\s"'<>]*/gi, 'https://devswebdevacademy.edu')
+        .replace(/@?CodeWithHarry/gi, "Dev's Web Dev Academy")
+        .replace(/code\s*with\s*harry/gi, "Dev's Web Dev Academy")
+        // Replace standalone author mentions in sample titles/headings/comments
+        .replace(/\bHarry\b/g, 'Dev');
+    }
+
+    // =========================================================================
+    // API FETCH WITH LOCALSTORAGE CACHING & RATE LIMIT HANDLING
+    // =========================================================================
+    function getAuthHeaders() {
+      const token = localStorage.getItem('dev_academy_gh_token');
+      const headers = { 'Accept': 'application/vnd.github.v3+json' };
+      if (token && token.trim()) {
+        headers['Authorization'] = `Bearer ${token.trim()}`;
+      }
+      return headers;
+    }
+
+    async function fetchWithCache(url, forceRefresh = false) {
+      const cacheKey = CACHE_PREFIX + btoa(unescape(encodeURIComponent(url)));
+      if (!forceRefresh) {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          try {
+            return JSON.parse(cached);
+          } catch (e) {
+            localStorage.removeItem(cacheKey);
+          }
+        }
+      }
+
+      const response = await fetch(url, { headers: getAuthHeaders() });
+      if (!response.ok) {
+        if (response.status === 403) {
+          throw new Error('RATE_LIMIT');
+        }
+        throw new Error(`HTTP_${response.status}`);
+      }
+
+      const data = await response.json();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(data));
+      } catch (storageErr) {
+        // If localStorage is full, clear older cache entries gracefully
+        clearOldCacheEntries();
+      }
+      return data;
+    }
+
+    function clearOldCacheEntries() {
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith(CACHE_PREFIX)) {
+          localStorage.removeItem(key);
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION & SYLLABUS INDEXING
+    // =========================================================================
+    async function loadCurriculum(forceRefresh = false) {
+      const listContainer = document.getElementById('lecture-list');
+      try {
+        const rootItems = await fetchWithCache(API_BASE, forceRefresh);
+
+        // Filter directories matching numbered lessons (e.g., "Video 1", "Video 2", etc.)
+        const directories = rootItems.filter(item => item.type === 'dir');
+
+        allLectures = directories
+          .map(dir => {
+            const match = dir.name.match(/(\d+)/);
+            const num = match ? parseInt(match[1], 10) : 9999;
+            // Format clean title: "Lecture 01", "Lecture 02", etc.
+            const paddedNum = num < 10 ? `0${num}` : `${num}`;
+            // Preserve any extra topic suffix if present in folder name
+            const extraTopic = cleanContent(
+              dir.name
+                .replace(/^video\s*\d+\s*[-_:]?\s*/i, '')
+                .trim()
+            );
+
+            return {
+              number: num,
+              paddedNumber: paddedNum,
+              rawName: dir.name,
+              displayTitle: extraTopic ? `Lecture ${paddedNum}: ${extraTopic}` : `Lecture ${paddedNum}`,
+              subtitle: extraTopic || `Module ${paddedNum} — Source Code & Lab`,
+              path: dir.path
+            };
+          })
+          // Sort strictly numerically so Lecture 2 comes before Lecture 10
+          .sort((a, b) => a.number - b.number);
+
+        filteredLectures = [...allLectures];
+        document.getElementById('lecture-count-badge').textContent = `${allLectures.length} Lectures`;
+        renderLectureSidebar();
+      } catch (err) {
+        console.error('Curriculum load error:', err);
+        const isRateLimit = err.message === 'RATE_LIMIT';
+        listContainer.innerHTML = `
+          <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs space-y-2.5">
+            <p class="font-bold text-rose-500">
+              ${isRateLimit ? 'Hourly API Limit Reached' : 'Unable to Sync Curriculum'}
+            </p>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+              ${isRateLimit
+                ? 'Your shared network reached the unauthenticated request limit. Click "API Key" in the top bar to add a free token and continue immediately.'
+                : 'Please check your internet connection and click retry below.'}
+            </p>
+            <button onclick="loadCurriculum(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">
+              Retry Sync
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderLectureSidebar() {
+      const listContainer = document.getElementById('lecture-list');
+      if (filteredLectures.length === 0) {
+        listContainer.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-400">
+            No matching lectures found.
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filteredLectures
+        .map(lec => {
+          const globalIdx = allLectures.findIndex(item => item.path === lec.path);
+          const isActive = globalIdx === currentLectureIndex;
+
+          return `
+            <button
+              onclick="selectLecture(${globalIdx})"
+              class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition group ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
+                  : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'
+              }"
+            >
+              <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold font-mono shrink-0 ${
+                isActive
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-500/10'
+              }">
+                ${lec.paddedNumber}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold truncate">${lec.displayTitle}</div>
+                <div class="text-[11px] truncate ${
+                  isActive ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+                }">
+                  ${lec.subtitle}
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function filterLectures(query) {
+      const clearBtn = document.getElementById('clear-search-btn');
+      clearBtn.classList.toggle('hidden', !query);
+
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        filteredLectures = [...allLectures];
+      } else {
+        filteredLectures = allLectures.filter(
+          lec =>
+            lec.displayTitle.toLowerCase().includes(q) ||
+            lec.subtitle.toLowerCase().includes(q) ||
+            String(lec.number) === q
+        );
+      }
+      renderLectureSidebar();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('lecture-search');
+      input.value = '';
+      filterLectures('');
+      input.focus();
+    }
+
+    // =========================================================================
+    // RECURSIVE LECTURE FILE FETCHING & VIEWING
+    // =========================================================================
+    const BINARY_EXTENSIONS = new Set([
+      'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'mp4', 'mp3', 'wav', 'pdf', 'zip', 'exe', 'woff', 'woff2', 'ttf'
+    ]);
+
+    async function fetchDirectoryRecursive(dirPath, basePrefix = '') {
+      const url = `${API_BASE}/${encodeURIComponent(dirPath).replace(/%2F/g, '/')}`;
+      const items = await fetchWithCache(url);
+      let collected = [];
+
+      for (const item of items) {
+        const relativeName = basePrefix ? `${basePrefix}/${item.name}` : item.name;
+        if (item.type === 'file') {
+          collected.push({
+            name: relativeName,
+            shortName: item.name,
+            path: item.path,
+            downloadUrl: item.download_url,
+            ext: item.name.includes('.') ? item.name.split('.').pop().toLowerCase() : 'txt'
+          });
+        } else if (item.type === 'dir' && item.name !== 'node_modules' && item.name !== '.git') {
+          const nested = await fetchDirectoryRecursive(item.path, relativeName);
+          collected = collected.concat(nested);
+        }
+      }
+      return collected;
+    }
+
+    async function selectLecture(index) {
+      if (index < 0 || index >= allLectures.length) return;
+
+      currentLectureIndex = index;
+      const lecture = allLectures[index];
+
+      // Close mobile drawer if open
+      const sidebar = document.getElementById('sidebar');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        toggleMobileSidebar();
+      }
+
+      // Switch views
+      document.getElementById('welcome-view').classList.add('hidden');
+      document.getElementById('workspace-view').classList.remove('hidden');
+
+      // Update header badge & Prev/Next buttons
+      document.getElementById('active-lecture-badge').textContent = lecture.displayTitle;
+      document.getElementById('prev-lecture-btn').disabled = index === 0;
+      document.getElementById('next-lecture-btn').disabled = index === allLectures.length - 1;
+
+      renderLectureSidebar();
+
+      // Show loading state in code editor
+      const codeBody = document.getElementById('code-lines-body');
+      const codeLoader = document.getElementById('code-loader');
+      codeBody.innerHTML = '';
+      codeLoader.classList.remove('hidden');
+      document.getElementById('file-tabs').innerHTML = '';
+
+      try {
+        const rawFiles = await fetchDirectoryRecursive(lecture.path);
+
+        // Sort files so index.html comes first, then style.css, script.js, etc.
+        const priority = { 'index.html': 1, 'style.css': 2, 'script.js': 3 };
+        rawFiles.sort((a, b) => {
+          const pa = priority[a.shortName.toLowerCase()] || 10;
+          const pb = priority[b.shortName.toLowerCase()] || 10;
+          if (pa !== pb) return pa - pb;
+          return a.name.localeCompare(b.name);
+        });
+
+        // Fetch text contents for non-binary files
+        const loadedFiles = await Promise.all(
+          rawFiles.map(async file => {
+            const isBinary = BINARY_EXTENSIONS.has(file.ext);
+            if (isBinary) {
+              return {
+                ...file,
+                isBinary: true,
+                content: `// Binary media asset (${file.name})\n// Use the Download button or Live Preview to inspect this resource.`
+              };
+            }
+
+            try {
+              const textCacheKey = CACHE_PREFIX + 'raw_' + btoa(unescape(encodeURIComponent(file.path)));
+              let rawText = localStorage.getItem(textCacheKey);
+              if (!rawText) {
+                const res = await fetch(file.downloadUrl);
+                rawText = await res.text();
+                try {
+                  localStorage.setItem(textCacheKey, rawText);
+                } catch (e) {}
+              }
+              return {
+                ...file,
+                isBinary: false,
+                content: cleanContent(rawText)
+              };
+            } catch (err) {
+              return {
+                ...file,
+                isBinary: false,
+                content: `// Unable to load file content for ${file.name}`
+              };
+            }
+          })
+        );
+
+        currentLectureFiles = loadedFiles;
+        codeLoader.classList.add('hidden');
+
+        if (currentLectureFiles.length === 0) {
+          codeBody.innerHTML = `<tr><td class="p-6 text-xs text-slate-400">This module folder is empty.</td></tr>`;
+          return;
+        }
+
+        renderFileTabs();
+        selectFileTab(0);
+        renderLivePreview();
+      } catch (err) {
+        codeLoader.classList.add('hidden');
+        codeBody.innerHTML = `
+          <tr>
+            <td class="p-6 text-xs text-rose-500">
+              Error loading lecture files. If you hit the public API rate limit, please add an API Key in the top bar.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function renderFileTabs() {
+      const tabsContainer = document.getElementById('file-tabs');
+      tabsContainer.innerHTML = currentLectureFiles
+        .map((file, idx) => {
+          const isActive = idx === activeFileIndex;
+          const badgeColor = getExtBadgeColor(file.ext);
+
+          return `
+            <button
+              onclick="selectFileTab(${idx})"
+              class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition shrink-0 border ${
+                isActive
+                  ? 'bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/40 font-semibold'
+                  : 'bg-slate-100/80 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200/70 dark:hover:bg-slate-800'
+              }"
+            >
+              <span class="w-2 h-2 rounded-full ${badgeColor}"></span>
+              <span>${file.name}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function getExtBadgeColor(ext) {
+      if (ext === 'html' || ext === 'htm') return 'bg-orange-500';
+      if (ext === 'css') return 'bg-sky-500';
+      if (ext === 'js' || ext === 'jsx') return 'bg-amber-400';
+      if (ext === 'json') return 'bg-emerald-500';
+      return 'bg-slate-400';
+    }
+
+    function selectFileTab(index) {
+      if (index < 0 || index >= currentLectureFiles.length) return;
+      activeFileIndex = index;
+      renderFileTabs();
+
+      const file = currentLectureFiles[index];
+      document.getElementById('active-file-path').textContent = file.name;
+      document.getElementById('active-file-lang').textContent = file.ext.toUpperCase();
+
+      renderSyntaxHighlightedCode(file.content, file.ext);
+    }
+
+    function renderSyntaxHighlightedCode(code, ext) {
+      const codeBody = document.getElementById('code-lines-body');
+      const langMap = {
+        html: 'xml',
+        htm: 'xml',
+        js: 'javascript',
+        jsx: 'javascript',
+        ts: 'typescript',
+        css: 'css',
+        json: 'json',
+        md: 'markdown',
+        py: 'python'
+      };
+      const hlLang = langMap[ext] || 'plaintext';
+
+      let highlightedHtml = '';
+      try {
+        if (window.hljs && hlLang !== 'plaintext') {
+          highlightedHtml = hljs.highlight(code, { language: hlLang, ignoreIllegals: true }).value;
+        } else {
+          highlightedHtml = escapeHtml(code);
+        }
+      } catch (e) {
+        highlightedHtml = escapeHtml(code);
+      }
+
+      const lines = highlightedHtml.split('\n');
+      codeBody.innerHTML = lines
+        .map(
+          (lineHtml, i) => `
+            <tr class="hover:bg-slate-100/70 dark:hover:bg-slate-800/40">
+              <td class="code-line-num">${i + 1}</td>
+              <td class="code-line-content">${lineHtml || ' '}</td>
+            </tr>
+          `
+        )
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // LIVE HTML/CSS/JS OUTPUT BUNDLER & SANDBOX RENDERER
+    // =========================================================================
+    function buildBundledHtml() {
+      const htmlFile =
+        currentLectureFiles.find(f => f.shortName.toLowerCase() === 'index.html') ||
+        currentLectureFiles.find(f => f.ext === 'html' || f.ext === 'htm');
+
+      const noticeEl = document.getElementById('non-html-notice');
+      if (!htmlFile) {
+        noticeEl.classList.remove('hidden');
+        return null;
+      }
+      noticeEl.classList.add('hidden');
+
+      let docHtml = htmlFile.content;
+
+      // Inline local CSS files referenced via <link rel="stylesheet" href="...">
+      const cssFiles = currentLectureFiles.filter(f => f.ext === 'css');
+      cssFiles.forEach(cssFile => {
+        const escapedName = cssFile.shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const linkRegex = new RegExp(`<link[^>]+href=["'](?:\\.\\/)?${escapedName}["'][^>]*>`, 'gi');
+        if (linkRegex.test(docHtml)) {
+          docHtml = docHtml.replace(linkRegex, `<style>\n/* ${cssFile.name} */\n${cssFile.content}\n</style>`);
+        }
+      });
+
+      // Inline local JS files referenced via <script src="...">
+      const jsFiles = currentLectureFiles.filter(f => f.ext === 'js');
+      jsFiles.forEach(jsFile => {
+        const escapedName = jsFile.shortName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const scriptRegex = new RegExp(`<script[^>]+src=["'](?:\\.\\/)?${escapedName}["'][^>]*><\\/script>`, 'gi');
+        if (scriptRegex.test(docHtml)) {
+          docHtml = docHtml.replace(scriptRegex, `<script>\n// ${jsFile.name}\n${jsFile.content}\n<\/script>`);
+        }
+      });
+
+      // Rewrite relative binary asset paths (images/videos) to their raw URLs so images render properly
+      currentLectureFiles
+        .filter(f => f.isBinary && f.downloadUrl)
+        .forEach(asset => {
+          const escapedPath = asset.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const assetRegex = new RegExp(`(["'])(?:\\.\\/)?${escapedPath}\\1`, 'g');
+          docHtml = docHtml.replace(assetRegex, `"${asset.downloadUrl}"`);
+        });
+
+      return docHtml;
+    }
+
+    function renderLivePreview() {
+      const iframe = document.getElementById('live-preview-frame');
+      const bundled = buildBundledHtml();
+      if (bundled !== null) {
+        iframe.srcdoc = bundled;
+      } else {
+        iframe.srcdoc = '';
+      }
+    }
+
+    function openFullscreenPreview() {
+      const bundled = buildBundledHtml();
+      if (!bundled) {
+        showToast('No HTML output available for this module');
+        return;
+      }
+      const lecture = allLectures[currentLectureIndex];
+      document.getElementById('fullscreen-title').textContent = lecture ? lecture.displayTitle : 'Live Preview';
+      document.getElementById('fullscreen-frame').srcdoc = bundled;
+      const modal = document.getElementById('fullscreen-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFullscreenPreview() {
+      const modal = document.getElementById('fullscreen-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('fullscreen-frame').srcdoc = '';
+    }
+
+    // =========================================================================
+    // VIEW MODES, NAVIGATION & EXPORTS
+    // =========================================================================
+    function setViewMode(mode) {
+      viewMode = mode;
+      const codePane = document.getElementById('code-pane');
+      const previewPane = document.getElementById('preview-pane');
+
+      ['code', 'split', 'preview'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (m === mode) {
+          btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-white', 'shadow-xs');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-white', 'shadow-xs');
+        }
+      });
+
+      if (mode === 'code') {
+        codePane.classList.remove('hidden');
+        previewPane.classList.add('hidden');
+      } else if (mode === 'preview') {
+        codePane.classList.add('hidden');
+        previewPane.classList.remove('hidden');
+      } else {
+        codePane.classList.remove('hidden');
+        previewPane.classList.remove('hidden');
+      }
+    }
+
+    function navigateLecture(delta) {
+      const nextIdx = currentLectureIndex + delta;
+      if (nextIdx >= 0 && nextIdx < allLectures.length) {
+        selectLecture(nextIdx);
+      }
+    }
+
+    function selectFirstLecture() {
+      if (allLectures.length > 0) {
+        selectLecture(0);
+      }
+    }
+
+    function showWelcomeScreen() {
+      currentLectureIndex = -1;
+      document.getElementById('workspace-view').classList.add('hidden');
+      document.getElementById('welcome-view').classList.remove('hidden');
+      document.getElementById('active-lecture-badge').textContent = 'Select a Lecture from the Syllabus';
+      document.getElementById('prev-lecture-btn').disabled = true;
+      document.getElementById('next-lecture-btn').disabled = true;
+      renderLectureSidebar();
+    }
+
+    function copyActiveCode() {
+      const file = currentLectureFiles[activeFileIndex];
+      if (!file) return;
+
+      // Fallback-safe clipboard copy for iframe environments
+      const textarea = document.createElement('textarea');
+      textarea.value = file.content;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${file.name} to clipboard`);
+      } catch (err) {
+        showToast('Unable to copy code');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function downloadActiveFile() {
+      const file = currentLectureFiles[activeFileIndex];
+      if (!file) return;
+
+      const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.shortName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${file.shortName}`);
+    }
+
+    async function downloadLectureZip() {
+      if (!window.JSZip || currentLectureIndex < 0) return;
+      const lecture = allLectures[currentLectureIndex];
+      const zip = new JSZip();
+
+      currentLectureFiles.forEach(file => {
+        if (!file.isBinary) {
+          zip.file(file.name, file.content);
+        }
+      });
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Devs_Web_Dev_Academy_Lecture_${lecture.paddedNumber}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported Lecture ${lecture.paddedNumber} ZIP`);
+    }
+
+    // =========================================================================
+    // THEME, SIDEBAR, SETTINGS MODAL & KEYBOARD SHORTCUTS
+    // =========================================================================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem('dev_academy_theme', isDark ? 'dark' : 'light');
+      updateSyntaxTheme(isDark);
+    }
+
+    function updateSyntaxTheme(isDark) {
+      document.getElementById('hljs-theme-dark').disabled = !isDark;
+      document.getElementById('hljs-theme-light').disabled = isDark;
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function openSettingsModal() {
+      const existingToken = localStorage.getItem('dev_academy_gh_token') || '';
+      document.getElementById('github-token-input').value = existingToken;
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveApiToken() {
+      const tokenVal = document.getElementById('github-token-input').value.trim();
+      if (tokenVal) {
+        localStorage.setItem('dev_academy_gh_token', tokenVal);
+        showToast('API Token saved locally');
+      } else {
+        localStorage.removeItem('dev_academy_gh_token');
+        showToast('API Token removed');
+      }
+      closeSettingsModal();
+      loadCurriculum(true);
+    }
+
+    function clearLocalCache() {
+      clearOldCacheEntries();
+      showToast('Local lecture cache cleared');
+      closeSettingsModal();
+      loadCurriculum(true);
+    }
+
+    function refreshCatalog() {
+      showToast('Syncing lecture syllabus...');
+      loadCurriculum(true);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', e => {
+      if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateLecture(-1);
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateLecture(1);
+      } else if (e.key === 'Escape') {
+        closeFullscreenPreview();
+        closeSettingsModal();
+      }
+    });
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('dev_academy_theme');
+      const isDark = savedTheme ? savedTheme === 'dark' : true;
+      document.documentElement.classList.toggle('dark', isDark);
+      updateSyntaxTheme(isDark);
+      setViewMode('split');
+      loadCurriculum(false);
+    });
+  </script>
+</body>
+</html>
